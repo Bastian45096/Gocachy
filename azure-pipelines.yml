@@ -49,7 +49,6 @@ stages:
               if [ -n "$FOUND" ]; then
                 echo "Posibles claves hardcodeadas:"
                 echo "$FOUND"
-                echo "Revisa si son reales o solo ejemplos."
               else
                 echo "OK: No hay claves hardcodeadas"
               fi
@@ -91,10 +90,10 @@ stages:
 
           - script: |
               cd backend-go
-              echo "=== go vet (analisis estatico) ==="
+              echo "=== go vet ==="
               go vet ./...
               echo "OK: go vet paso"
-            displayName: 'Go Vet (analisis)'
+            displayName: 'Go Vet'
 
           - script: |
               cd backend-go
@@ -139,6 +138,7 @@ stages:
               versionSpec: '20.x'
 
           - script: |
+              echo "=== Node version ==="
               node --version
               cd React
               npm ci
@@ -147,14 +147,12 @@ stages:
 
           - script: |
               cd React
-              echo "=== TypeScript Check ==="
               npx tsc --noEmit
               echo "OK: Sin errores de TypeScript"
             displayName: 'TypeScript Check'
 
           - script: |
               cd React
-              echo "=== Vite Build ==="
               npm run build
               echo "OK: Build exitoso"
             displayName: 'React Build'
@@ -181,15 +179,68 @@ stages:
               versionSpec: '20.x'
 
           - script: |
+              echo "========================================"
+              echo "DIAGNOSTICO DEL ENTORNO"
+              echo "========================================"
+              echo "Node version:"
               node --version
+              echo ""
+              echo "NPM version:"
+              npm --version
+              echo ""
+              echo "NPM prefix:"
+              npm prefix
+              echo ""
+              echo "PATH:"
+              echo $PATH
+              echo ""
+              echo "TMPDIR:"
+              echo $TMPDIR
+              echo ""
+              echo "HOME:"
+              echo $HOME
+              echo ""
+              echo "Memoria disponible:"
+              free -h
+              echo ""
+              echo "CPU cores:"
+              nproc
+              echo ""
+              echo "========================================"
+              echo "INSTALANDO DEPENDENCIAS"
+              echo "========================================"
               cd React
               npm ci
-            displayName: 'npm install'
-
-          - script: |
-              cd React
-              npx vitest run 2>&1 | tee test-results.txt
+              echo ""
+              echo "========================================"
+              echo "VERSION DE VITEST"
+              echo "========================================"
+              npx vitest --version
+              echo ""
+              echo "========================================"
+              echo "ARCHIVOS DE TEST"
+              echo "========================================"
+              ls -la src/__tests__/
+              echo ""
+              echo "========================================"
+              echo "CONTENIDO DE SETUP.TS"
+              echo "========================================"
+              cat src/__tests__/setup.ts 2>/dev/null || echo "setup.ts NO EXISTE"
+              echo ""
+              echo "========================================"
+              echo "CONTENIDO DE VITEST.CONFIG.TS"
+              echo "========================================"
+              cat vitest.config.ts 2>/dev/null || echo "vitest.config.ts NO EXISTE"
+              echo ""
+              echo "========================================"
+              echo "EJECUTANDO VITEST"
+              echo "========================================"
+              npx vitest run --reporter=verbose 2>&1 | tee test-results.txt
               EXIT_CODE=${PIPESTATUS[0]}
+              echo ""
+              echo "========================================"
+              echo "EXIT CODE: $EXIT_CODE"
+              echo "========================================"
               if [ $EXIT_CODE -ne 0 ]; then
                 echo "ERROR: Tests fallaron"
                 exit 1
