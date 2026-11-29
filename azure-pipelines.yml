@@ -6,42 +6,40 @@
 trigger:
   branches:
     include:
-      - master        # ← tu rama
+      - master
 
 pr:
   branches:
     include:
-      - master        # ← también en Pull Requests
+      - master
 
 pool:
   vmImage: 'ubuntu-latest'
 
 stages:
 
-  # ══════════════════════════════════════
+  # ========================================
   # ETAPA 1: SEGURIDAD
-  # ══════════════════════════════════════
+  # ========================================
   - stage: Security
-    displayName: '🔒 Verificación de Seguridad'
+    displayName: 'Verificacion de Seguridad'
     jobs:
       - job: SecurityScan
         displayName: 'Escaneo de seguridad'
         steps:
-          # Verificar que no haya .env subido
           - script: |
               echo "=== Verificando archivos .env ==="
               FOUND=$(find . -name ".env" -not -path "*/node_modules/*" -not -path "*/.git/*" | head -5)
               if [ -n "$FOUND" ]; then
-                echo "❌ ERROR: Archivos .env encontrados en el repo:"
+                echo "ERROR: Archivos .env encontrados en el repo:"
                 echo "$FOUND"
-                echo "Estos archivos NO deben subirse a GitHub."
+                echo "Estos archivos NO deben subirse al repo."
                 exit 1
               else
-                echo "✅ No hay archivos .env en el repo"
+                echo "OK: No hay archivos .env en el repo"
               fi
             displayName: 'Verificar .env'
 
-          # Verificar que no haya claves hardcodeadas
           - script: |
               echo "=== Verificando claves hardcodeadas ==="
               FOUND=$(grep -rn "AccountKey=\|password=\|secret=" \
@@ -49,32 +47,31 @@ stages:
                 --exclude-dir=node_modules --exclude-dir=.git . | \
                 grep -v "os.Getenv\|process.env\|VITE_\|env_file\|\.env" | head -10)
               if [ -n "$FOUND" ]; then
-                echo "⚠️ Posibles claves hardcodeadas:"
+                echo "Posibles claves hardcodeadas:"
                 echo "$FOUND"
                 echo "Revisa si son reales o solo ejemplos."
               else
-                echo "✅ No hay claves hardcodeadas"
+                echo "OK: No hay claves hardcodeadas"
               fi
             displayName: 'Verificar claves hardcodeadas'
 
-          # Verificar que .gitignore protege archivos sensibles
           - script: |
               echo "=== Verificando .gitignore ==="
               REQUIRED=".env node_modules dist"
               for item in $REQUIRED; do
                 if grep -q "$item" .gitignore 2>/dev/null; then
-                  echo "✅ $item está en .gitignore"
+                  echo "OK: $item esta en .gitignore"
                 else
-                  echo "⚠️ $item NO está en .gitignore"
+                  echo "AVISO: $item NO esta en .gitignore"
                 fi
               done
             displayName: 'Verificar .gitignore'
 
-  # ══════════════════════════════════════
+  # ========================================
   # ETAPA 2: BACKEND GO
-  # ══════════════════════════════════════
+  # ========================================
   - stage: Backend
-    displayName: '🔨 Backend Go'
+    displayName: 'Backend Go'
     dependsOn: Security
     jobs:
       - job: BuildGo
@@ -89,21 +86,21 @@ stages:
               cd backend-go
               echo "=== Go mod download ==="
               go mod download
-              echo "✅ Dependencias descargadas"
+              echo "OK: Dependencias descargadas"
             displayName: 'Descargar dependencias'
 
           - script: |
               cd backend-go
-              echo "=== go vet (análisis estático) ==="
+              echo "=== go vet (analisis estatico) ==="
               go vet ./...
-              echo "✅ go vet pasó"
-            displayName: 'Go Vet (análisis)'
+              echo "OK: go vet paso"
+            displayName: 'Go Vet (analisis)'
 
           - script: |
               cd backend-go
               echo "=== go build ==="
               go build ./cmd/api
-              echo "✅ Compilación exitosa"
+              echo "OK: Compilacion exitosa"
             displayName: 'Go Build'
 
           - script: |
@@ -112,14 +109,13 @@ stages:
               go test ./... -v -race -cover 2>&1 | tee test-output.txt
               EXIT_CODE=$?
               if [ $EXIT_CODE -ne 0 ]; then
-                echo "⚠️ Tests fallaron o no existen aún"
+                echo "AVISO: Tests fallaron o no existen aun"
               else
-                echo "✅ Todos los tests pasaron"
+                echo "OK: Todos los tests pasaron"
               fi
             displayName: 'Go Tests'
             continueOnError: true
 
-          # Subir resultado de tests como artefacto
           - task: PublishPipelineArtifact@1
             displayName: 'Publicar resultado de tests'
             inputs:
@@ -127,11 +123,11 @@ stages:
               artifact: 'go-test-results'
             condition: succeededOrFailed()
 
-  # ══════════════════════════════════════
+  # ========================================
   # ETAPA 3: FRONTEND REACT
-  # ══════════════════════════════════════
+  # ========================================
   - stage: Frontend
-    displayName: '⚛️ Frontend React'
+    displayName: 'Frontend React'
     dependsOn: Backend
     jobs:
       - job: BuildReact
@@ -145,38 +141,76 @@ stages:
           - script: |
               cd React
               npm ci
-              echo "✅ Dependencias instaladas"
+              echo "OK: Dependencias instaladas"
             displayName: 'npm install'
 
           - script: |
               cd React
               echo "=== TypeScript Check ==="
               npx tsc --noEmit
-              echo "✅ Sin errores de TypeScript"
+              echo "OK: Sin errores de TypeScript"
             displayName: 'TypeScript Check'
 
           - script: |
               cd React
               echo "=== Vite Build ==="
               npm run build
-              echo "✅ Build exitoso"
+              echo "OK: Build exitoso"
             displayName: 'React Build'
 
-          # Publicar el build como artefacto
           - task: PublishPipelineArtifact@1
             displayName: 'Publicar build del frontend'
             inputs:
               targetPath: 'React/dist'
               artifact: 'frontend-build'
 
-  # ══════════════════════════════════════
-  # ETAPA 4: DOCKER
-  # ══════════════════════════════════════
+  # ========================================
+  # ETAPA 4: TESTS
+  # ========================================
+  - stage: Tests
+    displayName: 'Tests'
+    dependsOn: Frontend
+    jobs:
+      - job: RunTests
+        displayName: 'Vitest Run'
+        steps:
+          - task: NodeTool@0
+            displayName: 'Instalar Node 20'
+            inputs:
+              versionSpec: '20.x'
+
+          - script: |
+              cd React
+              npm ci
+            displayName: 'npm install'
+
+          - script: |
+              cd React
+              npx vitest run 2>&1 | tee test-results.txt
+              EXIT_CODE=${PIPESTATUS[0]}
+              if [ $EXIT_CODE -ne 0 ]; then
+                echo "ERROR: Tests fallaron"
+                exit 1
+              else
+                echo "OK: Todos los tests pasaron"
+              fi
+            displayName: 'Run Vitest Tests'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publicar resultados de tests'
+            inputs:
+              targetPath: 'React/test-results.txt'
+              artifact: 'vitest-results'
+            condition: succeededOrFailed()
+
+  # ========================================
+  # ETAPA 5: DOCKER
+  # ========================================
   - stage: Docker
-    displayName: '🐳 Docker Build'
+    displayName: 'Docker Build'
     dependsOn:
       - Backend
-      - Frontend
+      - Tests
     jobs:
       - job: BuildDocker
         displayName: 'Docker Build'
@@ -184,37 +218,38 @@ stages:
           - script: |
               echo "=== Docker Build Backend ==="
               docker build -t gocachy-backend ./backend-go
-              echo "✅ Backend image creada"
+              echo "OK: Backend image creada"
             displayName: 'Docker build backend'
 
           - script: |
               echo "=== Docker Build Frontend ==="
               docker build -t gocachy-frontend ./React
-              echo "✅ Frontend image creada"
+              echo "OK: Frontend image creada"
             displayName: 'Docker build frontend'
 
           - script: |
-              echo "=== Tamaño de imágenes ==="
+              echo "=== Tamanio de imagenes ==="
               docker images | grep gocachy
-            displayName: 'Verificar imágenes'
+            displayName: 'Verificar imagenes'
 
-  # ══════════════════════════════════════
-  # ETAPA 5: RESUMEN
-  # ══════════════════════════════════════
+  # ========================================
+  # ETAPA 6: RESUMEN
+  # ========================================
   - stage: Summary
-    displayName: '✅ Resumen'
+    displayName: 'Resumen'
     dependsOn: Docker
     jobs:
       - job: ShowSummary
         displayName: 'Mostrar resumen'
         steps:
           - script: |
-              echo "╔══════════════════════════════════╗"
-              echo "║   GoCachy Pipeline — ÉXITO       ║"
-              echo "╠══════════════════════════════════╣"
-              echo "║ ✅ Seguridad: sin .env           ║"
-              echo "║ ✅ Go: vet + build + test        ║"
-              echo "║ ✅ React: tsc + build            ║"
-              echo "║ ✅ Docker: imágenes creadas      ║"
-              echo "╚══════════════════════════════════╝"
+              echo "============================================"
+              echo "  GoCachy Pipeline — EXITO"
+              echo "============================================"
+              echo " Seguridad: sin .env"
+              echo " Go: vet + build + test"
+              echo " React: tsc + build"
+              echo " Tests: vitest pasaron"
+              echo " Docker: imagenes creadas"
+              echo "============================================"
             displayName: 'Resumen final'
