@@ -107,7 +107,7 @@ stages:
               cd backend-go
               echo "=== go test ==="
               go test ./... -v -race -cover 2>&1 | tee test-output.txt
-              EXIT_CODE=$?
+              EXIT_CODE=${PIPESTATUS[0]}
               if [ $EXIT_CODE -ne 0 ]; then
                 echo "AVISO: Tests fallaron o no existen aun"
               else
@@ -139,6 +139,7 @@ stages:
               versionSpec: '20.x'
 
           - script: |
+              node --version
               cd React
               npm ci
               echo "OK: Dependencias instaladas"
@@ -180,6 +181,7 @@ stages:
               versionSpec: '20.x'
 
           - script: |
+              node --version
               cd React
               npm ci
             displayName: 'npm install'
@@ -244,7 +246,7 @@ stages:
         steps:
           - script: |
               echo "============================================"
-              echo "  GoCachy Pipeline — EXITO"
+              echo "  GoCachy Pipeline - EXITO"
               echo "============================================"
               echo " Seguridad: sin .env"
               echo " Go: vet + build + test"
