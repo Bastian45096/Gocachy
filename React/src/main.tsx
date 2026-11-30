@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import './index.css';
-import App from './App.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import RegisterPage from './pages/RegisterPage.tsx';
 import TermsPage from './pages/TermsPage.tsx';
+import HomePage from './pages/HomePage.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -23,7 +23,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/terms" element={<TermsPage />} />
 
         {/* placeholder de la home (tu App.tsx actual) */}
-        <Route path="/home" element={<App />} />
+        <Route path="/home" element={<HomePage />} />
 
         {/* 404 */}
         <Route path="*" element={<Navigate to="/login" replace />} />

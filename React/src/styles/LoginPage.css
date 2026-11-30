@@ -131,7 +131,7 @@ body {
   to   { transform: scaleX(1); }
 }
 
-/* ===== LOGO (90px) ===== */
+/* ===== LOGO ===== */
 .logo {
   display: block;
   width: 90px !important;
@@ -286,7 +286,11 @@ input:focus {
 .foot a { color: var(--ubuntu); text-decoration: none; font-weight: 500; }
 .foot a:hover { text-decoration: underline; }
 
+/* ===== ERROR CON KITSUNE ===== */
 .err {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 11.5px;
   color: #FF6B6B;
   margin-bottom: 2px;
@@ -295,12 +299,18 @@ input:focus {
   border-radius: 11px;
   padding: 9px 11px;
   animation: shake 0.4s ease;
+  text-align: left;
+}
+.err svg {
+  flex-shrink: 0;
 }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-7px); }
   75% { transform: translateX(7px); }
 }
+
+/* ===== OK ===== */
 .ok {
   font-size: 11.5px;
   color: #5EEAD4;
@@ -311,6 +321,7 @@ input:focus {
   padding: 9px 11px;
 }
 
+/* ===== RESPONSIVE ===== */
 @media (max-width: 520px) {
   .card { padding: 26px 20px 20px; }
   h1 { font-size: 17px; }
