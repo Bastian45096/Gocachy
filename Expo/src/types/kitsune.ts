@@ -1,0 +1,1 @@
+export type KitsunePhase = 'sleeping' | 'waking' | 'opening' | 'portal';
