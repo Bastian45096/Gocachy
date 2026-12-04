@@ -1,0 +1,18 @@
+export const COLORS = {
+  azure: '#0078D4',
+  azureLight: '#38BDF8',
+  cachy: '#00AA88',
+  ubuntu: '#E95420',
+  bg: '#05070A',
+  text: '#F0F4F8',
+  muted: '#7C8899',
+  line: 'rgba(255,255,255,0.1)',
+  surface: '#0B0F17',
+  surfaceLight: '#12161E',
+  purple: '#7C3AED',
+  red: '#FF6B6B',
+  white: '#FFF5F5',
+  black: '#1a0a0a',
+  placeholder: '#1e2430',
+  label: '#4C5563',
+};
