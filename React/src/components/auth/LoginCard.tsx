@@ -1,17 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import LoadingModal from './LoginModal';
-import GlassCard from './ui/GlassCard';
-import GradientBar from './ui/GradientBar';
-import GradientButton from './ui/GradientButton';
-import AuthLogo from './ui/AuthLogo';
-import FormField from './forms/FormField';
-import PasswordField from './forms/PasswordField';
-import FormRow from './forms/FormRow';
-import FormError from './forms/FormError';
-import KitsuneSleepZone from './kitsune/KitsuneSleepZone';
-import { useKitsunePhase } from '../hooks/useKitsunePhase';
+import LoginModal from './LoginModal';
+import GlassCard from '../ui/GlassCard';
+import GradientBar from '../ui/GradientBar';
+import GradientButton from '../ui/GradientButton';
+import AuthLogo from '../ui/AuthLogo';
+import FormField from '../forms/FormField';
+import PasswordField from '../forms/PasswordField';
+import FormRow from '../forms/FormRow';
+import FormError from '../forms/FormError';
+import KitsuneSleepZone from '../kitsune/KitsuneSleepZone';
+import { useKitsunePhase } from '../../hooks/useKitsunePhase';
+import { authApi, ApiError } from '../../api/client';
 
 const CSS = `
   .lc-header { padding: 32px 28px 0; text-align: center; }
@@ -53,20 +54,45 @@ const CSS = `
 
 export default function LoginCard() {
   const [email, setEmail] = useState('');
-  const [pass, setPass]   = useState('');
-  const [error, setError] = useState(false);
+  const [pass, setPass] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { phase, modalOpen, startSequence, reset, isSleeping } = useKitsunePhase();
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     if (!email.trim() || !pass) {
-      setError(true);
-      setTimeout(() => setError(false), 3000);
+      setError('Correo y contraseña son obligatorios');
+      setTimeout(() => setError(''), 3000);
       return;
     }
-    setError(false);
-    startSequence();
+
+    setError('');
+    setLoading(true);
+
+    try {
+      await authApi.login({ email: email.trim(), password: pass });
+      startSequence();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          setError('Correo o contraseña incorrectos');
+        } else if (err.status === 403) {
+          setError('Cuenta desactivada');
+        } else if (err.status === 429) {
+          setError('Demasiados intentos. Intenta más tarde');
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError('No se pudo conectar al servidor');
+      }
+      setTimeout(() => setError(''), 4000);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleModalClose = () => {
@@ -79,16 +105,14 @@ export default function LoginCard() {
       <style>{CSS}</style>
       <GradientBar />
 
-      {/* Header */}
       <div className="lc-header">
         <AuthLogo />
         <h1 className="lc-title">Bienvenido <em>de nuevo</em></h1>
         <p className="lc-sub">Plataforma GoCachy</p>
       </div>
 
-      {/* Form */}
       <form className="lc-form" onSubmit={handleSubmit} noValidate>
-        {error && <FormError message="Correo o contraseña incorrectos" />}
+        {error && <FormError message={error} />}
 
         <FormField
           label="Correo electrónico"
@@ -110,18 +134,21 @@ export default function LoginCard() {
 
         <GradientButton
           type="submit"
-          disabled={!isSleeping && !modalOpen}
+          disabled={loading || (!isSleeping && !modalOpen)}
         >
-          {isSleeping ? 'ENTRAR' : '¡Despertando!'}
+          {loading
+            ? 'Verificando...'
+            : isSleeping
+              ? 'ENTRAR'
+              : '¡Despertando!'}
         </GradientButton>
       </form>
 
-      {/* Footer */}
       <p className="lc-foot">
         ¿Sin cuenta? <Link to="/register">Crear cuenta</Link>
       </p>
 
-      <LoadingModal isOpen={modalOpen} onClose={handleModalClose} />
+      <LoginModal isOpen={modalOpen} onClose={handleModalClose} />
     </GlassCard>
   );
 }

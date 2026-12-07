@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 
-import { PixelKitsune } from './icons/PixelKitsune';
+import { PixelKitsune } from '../icons/PixelKitsune';
 
 const CSS = `
   /* ═══════════════════════════════════════════

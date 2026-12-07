@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage.tsx';
 import RegisterPage from './pages/RegisterPage.tsx';
 import TermsPage from './pages/TermsPage.tsx';
 import HomePage from './pages/HomePage.tsx';
+import ProtectedRoute from './routes/ProtectedRoute.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -15,15 +16,20 @@ createRoot(document.getElementById('root')!).render(
         {/* raíz → login */}
         <Route path="/" element={<Navigate to="/login" replace />} />
 
-        {/* páginas */}
+        {/* páginas públicas */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-
-        {/* términos y condiciones */}
         <Route path="/terms" element={<TermsPage />} />
 
-        {/* placeholder de la home (tu App.tsx actual) */}
-        <Route path="/home" element={<HomePage />} />
+        {/* página protegida — necesita sesión */}
+        <Route
+          path="/home"
+          element={
+            <ProtectedRoute>
+              <HomePage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* 404 */}
         <Route path="*" element={<Navigate to="/login" replace />} />
