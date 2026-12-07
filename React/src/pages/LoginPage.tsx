@@ -1,4 +1,4 @@
-import LoginCard from '../components/LoginCard';
+import LoginCard from '../components/auth/LoginCard';
 import '../styles/LoginPage.css';
 import '../styles/loading-modal.css';
 

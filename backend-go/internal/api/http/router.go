@@ -16,10 +16,22 @@ func NewRouter(d Deps) *gin.Engine {
 
 	// CORS
 	r.Use(func(c *gin.Context) {
-		c.Header("Access-Control-Allow-Origin", "*")
+		origin := c.GetHeader("Origin")
+
+		// Permitir solo orígenes conocidos (NO usar *)
+		allowed := map[string]bool{
+			"http://localhost:5173": true,
+			"http://localhost:3000": true,
+			"http://localhost":      true,
+		}
+
+		if origin != "" && allowed[origin] {
+			c.Header("Access-Control-Allow-Origin", origin)
+		}
+		c.Header("Access-Control-Allow-Credentials", "true")
 		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-		c.Header("Access-Control-Allow-Credentials", "true")
+		c.Header("Access-Control-Expose-Headers", "Set-Cookie")
 
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(204)
